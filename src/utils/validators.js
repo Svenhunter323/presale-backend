@@ -57,15 +57,30 @@ const chainQuoteSchema = z.object({
   amount: z.string().min(1)
 });
 
+// Transaction validation schemas
+const transactionLogSchema = z.object({
+  type: z.enum(['buy_native', 'buy_usdt', 'claim', 'refund']),
+  hash: z.string().regex(/^0x[a-fA-F0-9]{64}$/),
+  address: z.string().regex(/^0x[a-fA-F0-9]{40}$/),
+  amount: z.string().optional().nullable(),
+  token: z.enum(['BNB', 'USDT', 'WAVE']).optional().nullable(),
+  referrer: z.string().regex(/^0x[a-fA-F0-9]{40}$/).optional().nullable(),
+  blockNumber: z.number().int().positive().optional().nullable(),
+  gasUsed: z.string().optional().nullable(),
+  gasPrice: z.string().optional().nullable(),
+  status: z.enum(['pending', 'confirmed', 'failed']).default('pending')
+});
+
 // Validation helper functions
 function validateRequest(schema) {
   return (req, res, next) => {
     try {
-      console.log("------------vaidating----------->", req.body);
       const validated = schema.parse(req.body);
       req.validatedBody = validated;
       next();
     } catch (error) {
+
+      console.log("validation error---->", error)
       return res.status(400).json({
         ok: false,
         message: 'Validation failed',
@@ -104,6 +119,7 @@ module.exports = {
   adminVerifySchema,
   adminBlocklistSchema,
   chainQuoteSchema,
+  transactionLogSchema,
   validateRequest,
   validateQuery
 };
